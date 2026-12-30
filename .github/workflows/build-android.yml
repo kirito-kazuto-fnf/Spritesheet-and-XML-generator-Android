@@ -36,7 +36,7 @@ jobs:
           cache-dependency-path: svelte-frontend/package-lock.json
 
       - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@1.87.0
         with:
           targets: wasm32-unknown-unknown
 

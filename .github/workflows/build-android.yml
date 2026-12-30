@@ -1,0 +1,76 @@
+name: Build Spritesheet and XML generator Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'android-app/**'
+      - 'svelte-frontend/**'
+      - 'rust-img-lib/**'
+      - 'ANDROID_BUILD.md'
+      - '.github/workflows/build-android.yml'
+  pull_request:
+    paths:
+      - 'android-app/**'
+      - 'svelte-frontend/**'
+      - 'rust-img-lib/**'
+      - 'ANDROID_BUILD.md'
+      - '.github/workflows/build-android.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build offline Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: svelte-frontend/package-lock.json
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.9'
+
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install frontend dependencies
+        working-directory: svelte-frontend
+        run: npm ci
+
+      - name: Build offline web assets
+        working-directory: svelte-frontend
+        run: npm run build:android
+
+      - name: Build debug APK
+        run: gradle -p android-app --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: Spritesheet-and-XML-generator-Android-debug
+          path: android-app/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

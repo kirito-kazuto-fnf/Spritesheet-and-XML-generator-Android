@@ -46,9 +46,24 @@ The debug APK is created at `android-app/app/build/outputs/apk/debug/app-debug.a
 
 ## Offline behavior
 
-- The manifest does not request the Android `INTERNET` permission.
 - The WebView loads the app from assets bundled in the APK using `WebViewAssetLoader`.
 - The Rust/WebAssembly module is bundled locally and processed on the device.
 - Image and XML inputs use Android's system document picker.
 - Generated ZIP and PNG files use Android's system save dialog.
+- Spritesheet generation, image processing, and XML generation work offline.
+- The optional App Update checker uses the Android `INTERNET` permission to query public GitHub Releases. Without a connection, the rest of the app remains usable.
 - No broad storage permission is requested.
+
+## App version and releases
+
+Set `appVersionName` in `android-app/app/build.gradle.kts` before preparing a release. Use a three-part version such as `1.0.1`; the Android `versionCode` is derived from the version automatically. Create a matching GitHub Release tag, such as `v1.0.1`, and attach the APK as a `.apk` release asset. The app checks all published stable releases, compares their semantic versions, and uses the APK asset when one is available. If no APK is attached, **Update now** opens the release page.
+
+Android only accepts an in-place update when the new APK is signed with the same signing certificate as the installed APK. For reliable future updates, publish APKs signed with a persistent signing key; do not assume that independently generated debug builds use the same key.
+
+## Android TV launcher
+
+The Android application includes a 320 x 180 TV launcher banner at
+`android-app/app/src/main/res/drawable-nodpi/tv_banner.png`. The manifest exposes
+both the regular Android launcher entry and the `LEANBACK_LAUNCHER` entry, while
+keeping touchscreen hardware optional so the same APK can be installed on phones
+and Android TV devices.

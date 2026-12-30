@@ -1,0 +1,1 @@
+Run npm run build:android from svelte-frontend to copy the compiled offline app into app/src/main/assets.
